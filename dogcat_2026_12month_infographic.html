@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>2026 반려동물 질병 12개월 균등 통합 분석 & 1월 한파 대비 리포트</title>
+<style>
+  :root {
+    --fg: var(--foreground, #0f172a);
+    --sub: var(--muted-foreground, #475569);
+    --card-bg: var(--card, #ffffff);
+    --sec-bg: var(--secondary, #f1f5f9);
+    --line: var(--border, #cbd5e1);
+    --c1: var(--chart-1, #2563eb);
+    --c2: var(--chart-2, #0ea5e9);
+    --c3: var(--chart-3, #16a34a);
+    --c4: var(--chart-4, #d97706);
+    --c5: var(--chart-5, #dc2626);
+    --warn: var(--warning, #d97706);
+    --warn-bg: var(--warning-surface, rgba(245, 158, 11, 0.13));
+    --acc: var(--accent, #0ea5e9);
+    --acc-bg: var(--accent-surface, rgba(14, 165, 233, 0.12));
+    --rad: var(--radius, 12px);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    color: var(--fg);
+    font-family: var(--font-sans, "Malgun Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    font-size: 14.5px;
+    line-height: 1.46;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 728px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--line);
+    border-radius: var(--rad);
+    padding: 9px 12px;
+  }
+  .sec-title {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--fg);
+    letter-spacing: -0.02em;
+  }
+  .sec-desc {
+    margin: 0 0 5px;
+    font-size: 13.2px;
+    color: var(--sub);
+  }
+
+  /* 1. 상단 KPI 3열 */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .kpi {
+    background: var(--card-bg);
+    border: 1px solid var(--line);
+    border-radius: var(--rad);
+    padding: 7px 11px;
+  }
+  .kpi-label { font-size: 12.8px; color: var(--sub); font-weight: 700; }
+  .kpi-val { font-size: 20px; font-weight: 800; color: var(--fg); margin: 1px 0; line-height: 1.2; }
+  .kpi-sub { font-size: 12.2px; color: var(--sub); }
+
+  /* 2. 1월 한파 선제 대비 체크포인트 */
+  .jan-box {
+    background: var(--card-bg);
+    border: 2px solid var(--c1);
+    border-radius: var(--rad);
+    padding: 9px 12px;
+  }
+  .jan-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .jan-pill {
+    background: var(--acc-bg);
+    color: var(--c1);
+    border: 1px solid var(--c1);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 12.2px;
+    font-weight: 800;
+  }
+  .jan-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .jan-item {
+    background: var(--sec-bg);
+    border-left: 4px solid var(--c1);
+    border-radius: 8px;
+    padding: 6px 9px;
+  }
+  .jan-item-title { font-size: 13.8px; font-weight: 800; color: var(--fg); }
+  .jan-item-metric { font-size: 12.2px; font-weight: 700; color: var(--c1); margin: 1px 0 2px; }
+  .jan-item-desc { font-size: 12.8px; line-height: 1.38; color: var(--fg); margin: 0; }
+
+  /* 3. 2열 비교 그리드 */
+  .cmp-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  @media (max-width: 600px) {
+    .kpi-grid, .jan-grid, .cmp-grid, .two-col { grid-template-columns: 1fr; }
+  }
+  .callout {
+    background: var(--warn-bg);
+    border-left: 4px solid var(--warn);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 12.8px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--fg);
+  }
+  .callout.blue { background: var(--acc-bg); border-left-color: var(--c1); }
+  .legend {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    font-size: 12.2px;
+    font-weight: 700;
+    color: var(--sub);
+    margin-bottom: 5px;
+  }
+  .dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    margin-right: 3px;
+    vertical-align: middle;
+  }
+  .cmp-row { margin-bottom: 5px; }
+  .cmp-row:last-child { margin-bottom: 0; }
+  .cmp-name {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.8px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .bar-track {
+    height: 5px;
+    background: var(--sec-bg);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 2px;
+  }
+  .bar-fill { height: 100%; border-radius: 99px; }
+
+  .svg-box {
+    width: 100%;
+    height: 162px;
+    background: var(--sec-bg);
+    border-radius: 9px;
+    padding: 3px;
+  }
+
+  /* 4. 계절별 · 축종별 상세 패널 */
+  .tab-panel {
+    background: var(--card-bg);
+    border: 1.5px solid var(--line);
+    border-radius: var(--rad);
+    padding: 9px 12px;
+  }
+  .tab-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tab-btn {
+    cursor: pointer;
+    border: 1.5px solid var(--line);
+    background: var(--sec-bg);
+    color: var(--fg);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 12.8px;
+    font-weight: 800;
+    transition: all 0.15s;
+  }
+  .tab-btn.active { background: var(--c1); color: #ffffff; border-color: var(--c1); }
+  .sp-btn {
+    cursor: pointer;
+    border: 1.5px solid var(--line);
+    background: var(--sec-bg);
+    color: var(--fg);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12.6px;
+    font-weight: 800;
+  }
+  .sp-btn.active { background: var(--c5); color: #ffffff; border-color: var(--c5); }
+  .sp-btn.dog.active { background: var(--c1); border-color: var(--c1); }
+  .sp-btn.all.active { background: var(--fg); color: var(--card-bg); border-color: var(--fg); }
+
+  .period-banner {
+    background: var(--sec-bg);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 7px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+  .sub-box {
+    background: var(--sec-bg);
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+  .sub-box h3 { margin: 0 0 5px; font-size: 13.8px; font-weight: 800; }
+  .rank-row { margin-bottom: 4px; }
+  .rank-row:last-child { margin-bottom: 0; }
+  .rank-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.8px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .rank-track {
+    height: 7.5px;
+    background: var(--card-bg);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .chip {
+    background: var(--card-bg);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 12.4px;
+    font-weight: 700;
+    color: var(--fg);
+  }
+  .chip.hot { background: var(--acc-bg); border-color: var(--c1); color: var(--c1); }
+  .chip-cnt { font-weight: 600; color: var(--sub); margin-left: 2px; }
+
+  .needs-head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .needs-list { display: flex; flex-direction: column; gap: 5px; }
+  .need-card {
+    background: var(--sec-bg);
+    border-left: 5px solid var(--c1);
+    border-radius: 9px;
+    padding: 7px 10px;
+  }
+  .need-card.cat { border-left-color: var(--c5); }
+  .need-card.both { border-left-color: var(--c3); }
+  .need-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-bottom: 2px;
+  }
+  .need-kw { font-size: 14.2px; font-weight: 800; color: var(--fg); }
+  .need-tags { display: flex; gap: 4px; align-items: center; }
+  .sp-tag { border-radius: 999px; padding: 1px 7px; font-size: 11.8px; font-weight: 800; }
+  .sp-tag.dog { background: var(--acc-bg); color: var(--c1); border: 1px solid var(--c1); }
+  .sp-tag.cat { background: rgba(220, 38, 38, 0.14); color: var(--c5); border: 1px solid var(--c5); }
+  .sp-tag.both { background: rgba(22, 163, 74, 0.14); color: var(--c3); border: 1px solid var(--c3); }
+  .need-badge {
+    background: var(--card-bg);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 11.8px;
+    font-weight: 700;
+    color: var(--sub);
+  }
+  .need-body { margin: 0 0 3px; font-size: 13.4px; line-height: 1.42; color: var(--fg); }
+  .need-action {
+    font-size: 12.8px;
+    font-weight: 700;
+    color: var(--c3);
+    background: var(--card-bg);
+    border-radius: 7px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+  }
+  .footer-note {
+    font-size: 12.2px;
+    color: var(--sub);
+    padding: 6px 10px;
+    background: var(--sec-bg);
+    border-radius: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- 1. 상단 12개월 전체 통합 KPI 3열 -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">2026 연간 질병 데이터 (12개월)</div>
+      <div class="kpi-val">896건</div>
+      <div class="kpi-sub">🐶 강아지 714 · 🐱 고양이 170 · 기타 12</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">월별 1/12 균등 보정 TOP 3</div>
+      <div class="kpi-val">심·종·신 46.1%</div>
+      <div class="kpi-sub">심장 16.8 · 종양 15.4 · 신장 13.9%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">AI 비질병 자동 삭제</div>
+      <div class="kpi-val">547건 제외</div>
+      <div class="kpi-sub">12개월 완주 · 제외 규칙 자동 학습 완료</div>
+    </div>
+  </div>
+
+  <!-- 2. 다가오는 1월 한파 선제 대비 체크포인트 (1월 98건 + 2월 83건 기반) -->
+  <div class="jan-box">
+    <div class="jan-head">
+      <h2 class="sec-title" style="margin:0;">❄️ 다가오는 1월 한파 선제 대비 체크포인트</h2>
+      <span class="jan-pill">12월 말 기준 · 1월(98건/-6.3℃)·2월(83건) 확장 데이터</span>
+    </div>
+    <div class="jan-grid">
+      <div class="jan-item">
+        <div class="jan-item-title">① 한파 심장·폐수종 선제 경보</div>
+        <div class="jan-item-metric">1월 1위 18.4% · 야간 심장 +22%↑</div>
+        <p class="jan-item-desc">영하권 기온 급강하·야간에 B2/C단계 폐수종 급증. 수면 호흡수 30회 카드·24시 응급 연동.</p>
+      </div>
+      <div class="jan-item">
+        <div class="jan-item-title">② 한파 음수량 감소 · 신부전 방어</div>
+        <div class="jan-item-metric">1월 3위 16.3% · 🐱 고양이 26.5% 초집중</div>
+        <p class="jan-item-desc">영하권 음수량 저하와 이뇨제 부담 겹침. 미온수 급수·습식/화식·피하수액 점검 알림 발송.</p>
+      </div>
+      <div class="jan-item">
+        <div class="jan-item-title">③ 종양 신속 확진 & 호스피스 상담</div>
+        <div class="jan-item-metric">1월 2위 17.3% · 🐱 고양이 30.6% 1위</div>
+        <p class="jan-item-desc">검사 대기 불안과 1차 오진이 병원 불신 원인. 세침/조직검사 알림톡·객관적 QoL 상담 운영.</p>
+      </div>
+      <div class="jan-item">
+        <div class="jan-item-title">④ 고령 치과·안과 마취 안전 상담</div>
+        <div class="jan-item-metric">1월 10.2% · PM2.5 나쁨 시 안과 1.9배↑</div>
+        <p class="jan-item-desc">겨울철 미뤄둔 발치·녹내장 내원 집중. 마취 전 수액 보호·CT vs 엑스레이 비용표 선제 안내.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 비교 1행: 4계절(12개월 균등) vs 축종별(강아지 714 · 고양이 170) -->
+  <div class="cmp-grid">
+    <div class="card">
+      <h2 class="sec-title">4계절 질병 비중(%) · 12개월 균등보정</h2>
+      <div class="callout">봄 심장(20.1%) · 여름 종양(16.9%) · 가을 신장(16.2%) · 겨울 종양/심장</div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--c1)"></i>겨울(0.2℃)</span>
+        <span><i class="dot" style="background:var(--c3)"></i>봄(16.9℃)</span>
+        <span><i class="dot" style="background:var(--c5)"></i>여름(26.5℃)</span>
+        <span><i class="dot" style="background:var(--c4)"></i>가을(13.4℃)</span>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>심장</span><span>16.0 / 20.1 / 13.3 / 17.8%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:76%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:96%;background:var(--c3)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:63%;background:var(--c5)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:85%;background:var(--c4)"></div></div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>종양/암</span><span>16.4 / 14.4 / 16.9 / 13.8%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:78%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:69%;background:var(--c3)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:80%;background:var(--c5)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:66%;background:var(--c4)"></div></div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>신장/비뇨기</span><span>13.3 / 12.8 / 13.3 / 16.2%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:63%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:61%;background:var(--c3)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:63%;background:var(--c5)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:77%;background:var(--c4)"></div></div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>신경/인지</span><span>11.1 / 12.5 / 9.6 / 7.9%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:53%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:60%;background:var(--c3)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:46%;background:var(--c5)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:38%;background:var(--c4)"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">축종별(강아지·고양이) 질병 비중(%)</h2>
+      <div class="callout blue">상관도 V=0.33 (날씨 3.1배) · 고양이 종양·신장 57.1% 집중</div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--c1)"></i>🐶 강아지 (714건)</span>
+        <span><i class="dot" style="background:var(--c5)"></i>🐱 고양이 (170건)</span>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>종양/암</span><span>견 12.0% · 묘 30.6% (2.6배)</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:39%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--c5)"></div></div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>신장/비뇨기</span><span>견 10.5% · 묘 26.5% (2.5배)</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:34%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:87%;background:var(--c5)"></div></div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>심장</span><span>견 17.6% (1.7배) · 묘 10.6%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:58%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:35%;background:var(--c5)"></div></div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>신경/인지</span><span>견 12.5% (4.3배) · 묘 2.9%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:41%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:9%;background:var(--c5)"></div></div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>소화기/췌장</span><span>견 9.4% (1.6배) · 묘 5.9%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:31%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:19%;background:var(--c5)"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 비교 2행: 보호자 고민 유형(견·묘) vs 질환별 관여도 매트릭스 -->
+  <div class="cmp-grid">
+    <div class="card">
+      <h2 class="sec-title">보호자 고민 유형 TOP 5 (견·묘 비교)</h2>
+      <div class="callout">🐱 고양이 홈케어(61.8%)·호스피스(21.2%)↑ · 🐶 강아지 병원신뢰↑</div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>수술·마취·치료결정</span><span>견 54.3% · 묘 58.2%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:88%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:94%;background:var(--c5)"></div></div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>홈케어·강급·음수·투약</span><span>견 47.8% · 묘 61.8%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:77%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--c5)"></div></div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>병원선택·신뢰·응급</span><span>견 46.4% · 묘 37.6%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:75%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:61%;background:var(--c5)"></div></div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>진단·검사·오진불안</span><span>견 40.5% · 묘 37.6%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:66%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:61%;background:var(--c5)"></div></div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-name"><span>말기·호스피스·삶의질</span><span>견 12.9% · 묘 21.2% (1.6배)</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:21%;background:var(--c1)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:34%;background:var(--c5)"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">질환별 커뮤니티 관여도 (댓글×조회)</h2>
+      <div class="callout blue">피부(8.2댓글·449조회) 압도적 1위 · 치과/안과(349조회) 고탐색</div>
+      <div class="svg-box">
+        <svg viewBox="0 0 330 172" width="100%" height="156" style="display:block;">
+          <line x1="36" y1="146" x2="318" y2="146" stroke="var(--line)" stroke-width="1.2"/>
+          <line x1="36" y1="12" x2="36" y2="146" stroke="var(--line)" stroke-width="1.2"/>
+          <line x1="176" y1="12" x2="176" y2="146" stroke="var(--sub)" stroke-dasharray="3,3" stroke-opacity="0.5"/>
+          <line x1="36" y1="84" x2="318" y2="84" stroke="var(--sub)" stroke-dasharray="3,3" stroke-opacity="0.5"/>
+          <text x="234" y="14" font-size="10" font-weight="700" fill="var(--c5)">★ 고관여 소통존</text>
+          <text x="176" y="165" font-size="10" font-weight="700" fill="var(--sub)" text-anchor="middle">평균 댓글수 (개) →</text>
+          <text x="12" y="80" font-size="10" font-weight="700" fill="var(--sub)" transform="rotate(-90 12 80)" text-anchor="middle">평균 조회수</text>
+          <!-- X: 5->56, 6.5->166, 8->276 | Y: 80->138, 250->82, 450->22 -->
+          <text x="56" y="158" font-size="9.2" fill="var(--sub)" text-anchor="middle">5</text>
+          <text x="166" y="158" font-size="9.2" fill="var(--sub)" text-anchor="middle">6.5</text>
+          <text x="276" y="158" font-size="9.2" fill="var(--sub)" text-anchor="middle">8</text>
+          <!-- 피부 (8.2, 449) -->
+          <circle cx="290" cy="24" r="9" fill="var(--c5)" fill-opacity="0.88"/>
+          <text x="277" y="28" font-size="10.8" font-weight="800" fill="var(--fg)" text-anchor="end">피부(8.2·449)</text>
+          <!-- 치과/안과 (6.5, 349) -->
+          <circle cx="166" cy="52" r="9" fill="var(--c2)" fill-opacity="0.85"/>
+          <text x="153" y="56" font-size="10.5" font-weight="800" fill="var(--fg)" text-anchor="end">치과/안과(349)</text>
+          <!-- 신경 (7.7, 267) -->
+          <circle cx="254" cy="76" r="11" fill="var(--c3)" fill-opacity="0.85"/>
+          <text x="268" y="80" font-size="10.5" font-weight="800" fill="var(--fg)">신경(7.7)</text>
+          <!-- 신장 (7.3, 270) -->
+          <circle cx="225" cy="75" r="11" fill="var(--c1)" fill-opacity="0.85"/>
+          <text x="211" y="73" font-size="10.5" font-weight="800" fill="var(--fg)" text-anchor="end">신장(7.3)</text>
+          <!-- 심장 (7.0, 248) -->
+          <circle cx="203" cy="86" r="12" fill="var(--c4)" fill-opacity="0.85"/>
+          <text x="188" y="96" font-size="10.5" font-weight="800" fill="var(--fg)" text-anchor="end">심장(7.0)</text>
+          <!-- 소화기 (7.3, 236) -->
+          <circle cx="225" cy="94" r="9" fill="var(--c2)" fill-opacity="0.75"/>
+          <text x="238" y="102" font-size="10.2" font-weight="800" fill="var(--fg)">소화기(7.3)</text>
+          <!-- 종양 (6.3, 157) -->
+          <circle cx="151" cy="115" r="12" fill="var(--sub)" fill-opacity="0.78"/>
+          <text x="166" y="119" font-size="10.5" font-weight="800" fill="var(--fg)">종양(6.3·139건)</text>
+          <!-- 관절 (5.1, 85) -->
+          <circle cx="64" cy="136" r="8" fill="var(--sub)" fill-opacity="0.55"/>
+          <text x="76" y="140" font-size="10" font-weight="700" fill="var(--sub)">관절(5.1)</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4-2. 날씨 외 오픈데이터·휴진·생애주기 상관 인사이트 3열 (896건 검증) -->
+  <div class="kpi-grid">
+    <div class="kpi" style="border-left:4px solid var(--c4);">
+      <div class="kpi-label">🌫️ 초미세먼지 (PM2.5≥35)</div>
+      <div class="kpi-val" style="font-size:15.5px;">치과/안과 1.9배↑</div>
+      <div class="kpi-sub">안과 11.1% vs 6.0% · 피부/호흡기↑</div>
+    </div>
+    <div class="kpi" style="border-left:4px solid var(--c5);">
+      <div class="kpi-label">📅 주말·공휴일 · 야간 휴진</div>
+      <div class="kpi-val" style="font-size:15.5px;">응급 1.6배 · 야간심장 +22%</div>
+      <div class="kpi-sub">휴일 응급 21.4%(평일 13.3%)</div>
+    </div>
+    <div class="kpi" style="border-left:4px solid var(--c3);">
+      <div class="kpi-label">🎂 생애주기 1위 질환 (n=504)</div>
+      <div class="kpi-val" style="font-size:15.5px;">신경·피부 → 심·종 → 신장</div>
+      <div class="kpi-sub">1~7세 신경15% · 8~12세 심·종20% · 13세+ 신장18%</div>
+    </div>
+  </div>
+
+  <!-- 5. 12개월 통합 & 4계절 · 축종별 상세 전환 패널 -->
+  <div class="tab-panel">
+    <div class="tab-header">
+      <div>
+        <h2 class="sec-title" style="margin-bottom:1px;">12개월 통합 & 4계절 상세 분석 (클릭 전환)</h2>
+        <div class="sec-desc" style="margin-bottom:0;">계절 버튼과 아래 축종 버튼(강아지·고양이)으로 맞춤 질환·키워드·니즈를 전환해 보세요.</div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-all" onclick="renderPeriod('all')">12개월 통합 (896)</button>
+        <button class="tab-btn" id="tab-winter" onclick="renderPeriod('winter')">❄️ 겨울 12~2월 (355)</button>
+        <button class="tab-btn" id="tab-spring" onclick="renderPeriod('spring')">🌸 봄 3~5월 (190)</button>
+        <button class="tab-btn" id="tab-summer" onclick="renderPeriod('summer')">☀️ 여름 6~8월 (185)</button>
+        <button class="tab-btn" id="tab-autumn" onclick="renderPeriod('autumn')">🍁 가을 9~11월 (166)</button>
+      </div>
+    </div>
+
+    <div class="period-banner" id="periodBanner"></div>
+
+    <div class="two-col">
+      <div class="sub-box">
+        <h3 id="catHeading">12개월 균등보정 질병 비중 TOP 6</h3>
+        <div id="catBars"></div>
+      </div>
+      <div class="sub-box">
+        <h3>대비 핵심 키워드</h3>
+        <div class="chips" id="kwChips"></div>
+        <h3>다빈도 약물 · 처치</h3>
+        <div class="chips" id="trChips" style="margin-bottom:0;"></div>
+      </div>
+    </div>
+
+    <div class="needs-head-row">
+      <h3 style="margin:0;font-size:14.8px;font-weight:800;" id="needsHeading">12개월 통합(896건) · 축종별 핵심 니즈 & 병원 대응</h3>
+      <div class="tabs">
+        <button class="sp-btn all active" id="sp-all" onclick="setSpecies('all')">🐾 전체/계절별</button>
+        <button class="sp-btn dog" id="sp-dog" onclick="setSpecies('dog')">🐶 강아지 (714)</button>
+        <button class="sp-btn" id="sp-cat" onclick="setSpecies('cat')">🐱 고양이 (170)</button>
+      </div>
+    </div>
+    <div class="needs-list" id="needsList"></div>
+  </div>
+
+  <div class="footer-note">
+    <strong>2026 연간 12개월 완주 완료</strong> · 월별 표본 52~174건 (12개월 동일 가중치 1/12 보정 적용) · 상세 리포트: <code>analysis_report.md</code>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  "all": {
+    bannerLeft: "📊 2026 12개월 통합 (896건 · 🐶 강아지 714 / 🐱 고양이 170)",
+    bannerRight: "1/12 균등보정 1위 심장(16.8%) · 2위 종양(15.4%) · 3위 신장(13.9%)",
+    catTitle: "12개월 균등보정 질병 비중 TOP 6",
+    needsTitle: "12개월 통합(896건) · 축종별 핵심 니즈 & 병원 대응",
+    categories: [
+      { name: "심장", count: 146, pct: 16.8, color: "var(--c4)" },
+      { name: "종양/암", count: 139, pct: 15.4, color: "var(--c5)" },
+      { name: "신장/비뇨기", count: 122, pct: 13.9, color: "var(--c1)" },
+      { name: "신경/인지", count: 94, pct: 10.3, color: "var(--c3)" },
+      { name: "소화기/췌장", count: 77, pct: 8.8, color: "var(--c2)" },
+      { name: "관절/슬개골", count: 60, pct: 6.4, color: "var(--sub)" }
+    ],
+    keywords: [
+      ["식욕부진", 33], ["심장병", 33], ["폐수종", 27], ["피하수액", 26],
+      ["심장초음파", 21], ["호스피스", 21], ["강제급여", 20], ["췌장염", 20]
+    ],
+    treatments: [
+      ["혈액검사", 42], ["심장약", 32], ["스테로이드", 31],
+      ["심장초음파", 30], ["피하수액", 28], ["이뇨제", 24]
+    ],
+    needs: [
+      {
+        sp: "dog", spLabel: "🐶 강아지 핵심",
+        kw: "① 심장(17.6%)·신경(12.5%) 급성 응급 & 24시 병원 신뢰",
+        badge: "강아지 병원신뢰 46.4%",
+        body: "강아지는 심장병 B2·C단계 폐수종, 뇌수막염·발작, 디스크 등 급성 응급 비중이 압도적이어서 야간·휴일 24시 응급 연동과 주치의 투명 소통이 최우선입니다.",
+        action: "🏥 강아지 대응: 수면 호흡수 30회 카드, 24시 응급 기록 연동, 산소방 영상 면회, 마취과 안전 리포트"
+      },
+      {
+        sp: "cat", spLabel: "🐱 고양이 핵심",
+        kw: "② 종양(30.6%)·신장(26.5%) 57.1% 집중 & 홈케어·호스피스",
+        badge: "고양이 홈케어 61.8% · 호스피스 21.2%",
+        body: "고양이는 아픔을 숨겨 말기 종양·만성 신부전으로 늦게 발견되며, 처방식 거부·강급·피하수액(섬유화/주사침 수급)·삶의 질(QoL) 고민이 집중됩니다.",
+        action: "🏥 고양이 대응: 7세+ 반기 초음파·신장 검진, 저스트레스 피하수액·경장식 가이드, 가정 호스피스 상담"
+      },
+      {
+        sp: "both", spLabel: "🐾 견·묘 공통",
+        kw: "③ 수술·마취(54.8%) 고액 진료비 & 퇴원 후 복약·처방 투명성",
+        badge: "치료결정 1위 · 54.8%",
+        body: "수백만~2천만 원대 수술·입원비, 1차병원 오진·처방약 성분 미표기, 과대광고 병원 불신이 이탈 요인이며, 퇴원 후 강급·음수·복약 지도가 절실합니다.",
+        action: "🏥 공통 대응: 항목별 사전 견적서, 서면 복약지도서·외용약 성분 라벨 의무화, 퇴원 48시간 간호사 해피콜"
+      }
+    ]
+  },
+  "winter": {
+    bannerLeft: "❄️ 겨울 (12·1·2월 · 355건 · 평균 0.2℃ / 1월 최저 -11.9℃)",
+    bannerRight: "특징: 1월 심장(18.4%)·종양(17.3%)·신장(16.3%)·치과(10.2%) 집중",
+    catTitle: "겨울(12~2월) 균등보정 질병 TOP 6",
+    needsTitle: "겨울 한파(12~2월) · 축종별 핵심 니즈 & 병원 대응",
+    categories: [
+      { name: "종양/암", count: 57, pct: 16.4, color: "var(--c5)" },
+      { name: "심장", count: 54, pct: 16.0, color: "var(--c4)" },
+      { name: "신장/비뇨기", count: 46, pct: 13.3, color: "var(--c1)" },
+      { name: "신경/인지", count: 40, pct: 11.1, color: "var(--c3)" },
+      { name: "치과/안과", count: 31, pct: 8.3, color: "var(--c2)" },
+      { name: "관절/슬개골", count: 25, pct: 6.9, color: "var(--sub)" }
+    ],
+    keywords: [
+      ["심장병 B2", 12], ["식욕부진", 11], ["폐수종", 10], ["피하수액", 10],
+      ["신부전", 9], ["뇌수막염", 8], ["폐고혈압", 7], ["디스크 수술", 6]
+    ],
+    treatments: [
+      ["혈액검사", 16], ["스테로이드", 15], ["심장약", 14],
+      ["입원 치료", 13], ["심장초음파", 12], ["피하수액", 11]
+    ],
+    needs: [
+      {
+        sp: "dog", spLabel: "🐶 강아지 중심",
+        kw: "① 한파 심장병 폐수종 급증 & 노견 치과·안과 마취 고민",
+        badge: "1월 심장 18.4% · 치과/안과 10.2%",
+        body: "영하권 한파에 심장병 B2·C단계 폐수종과 치주염·녹내장 내원이 몰리며, 고령 마취 위험과 치아 CT 비용 사이에서 망설입니다.",
+        action: "🏥 겨울 강아지 대응: 수면 호흡수 체크표, 산소방 영상 면회, 수술 전 수액 보호 마취 프로토콜 안내"
+      },
+      {
+        sp: "cat", spLabel: "🐱 고양이 중심",
+        kw: "② 영하 음수량 감소로 만성 신부전·요독증 급성 악화",
+        badge: "1월 신장 16.3% · 13세+ 최다",
+        body: "겨울철 음수량이 급감하고 이뇨제·항암제 부담이 겹쳐 신부전과 식욕부진이 악화되며 가정 피하수액·강급 문의가 폭증합니다.",
+        action: "🏥 겨울 고양이 대응: 미온수 급수·습식 전환 알림톡, 피하수액 홈케어 교육 및 식욕부진 시 즉시 재검"
+      },
+      {
+        sp: "both", spLabel: "🐾 견·묘 공통",
+        kw: "③ 난방 건조·PM2.5(66.9) 호흡기·안과 자극 & 24시 응급",
+        badge: "겨울 PM2.5 최고치",
+        body: "실내 난방 건조와 겨울 초미세먼지가 겹쳐 안과·호흡기 증상이 늘고, 야간·연말 휴일 24시 병원 거절에 큰 불안을 느낍니다.",
+        action: "🏥 공통 대응: 실내 습도 40~50%·공기청정 가이드 배포, 조직검사 진행 알림톡 및 야간 트리아지 공개"
+      }
+    ]
+  },
+  "spring": {
+    bannerLeft: "🌸 봄 환절기 (3·4·5월 · 190건 · 평균 +16.9℃ / 큰 일교차)",
+    bannerRight: "특징: 4계절 중 심장(20.1%)·신경(12.5%) 최고치 기록",
+    catTitle: "봄(3~5월) 균등보정 질병 TOP 6",
+    needsTitle: "봄 환절기(3~5월) · 축종별 핵심 니즈 & 병원 대응",
+    categories: [
+      { name: "심장", count: 38, pct: 20.1, color: "var(--c4)" },
+      { name: "종양/암", count: 28, pct: 14.4, color: "var(--c5)" },
+      { name: "신장/비뇨기", count: 25, pct: 12.8, color: "var(--c1)" },
+      { name: "신경/인지", count: 23, pct: 12.5, color: "var(--c3)" },
+      { name: "소화기/췌장", count: 18, pct: 9.5, color: "var(--c2)" },
+      { name: "기타질환", count: 16, pct: 8.4, color: "var(--sub)" }
+    ],
+    keywords: [
+      ["심장병", 11], ["강제급여", 8], ["세침검사", 7], ["폐수종", 7],
+      ["이뇨제", 7], ["오메가3", 6], ["신부전", 6], ["호스피스", 6]
+    ],
+    treatments: [
+      ["심장약", 10], ["혈액검사", 9], ["피하수액", 8],
+      ["이뇨제", 8], ["심장초음파", 7], ["항암치료", 6]
+    ],
+    needs: [
+      {
+        sp: "dog", spLabel: "🐶 강아지 중심",
+        kw: "① 큰 일교차·산책 재개 속 심장병(20.1%)·신경(12.5%) 급증",
+        badge: "봄철 심장 4계절 1위",
+        body: "일교차가 큰 3~5월 산책 재개와 함께 심장병 실신·이뇨제 부작용(톨밥탄 등)·경추 디스크 마비가 4계절 중 가장 높게 나타납니다.",
+        action: "🏥 봄 강아지 대응: 환절기 심장초음파 선제 검진, 5월 사상충 전환 안내, 디스크 수술·재활 비교 상담"
+      },
+      {
+        sp: "cat", spLabel: "🐱 고양이 중심",
+        kw: "② 고양이 종양·신부전·HCM 강급 실패 & 수액 수급 고민",
+        badge: "종양 14.4% · 신장 12.8%",
+        body: "세침검사 대기 불안과 항암(팔라디아 등) vs 호스피스 갈등, 비강튜브·사료 거부·피하수액 주사기 수급 걱정이 큽니다.",
+        action: "🏥 봄 고양이 대응: 세침검사 당일·익일 안내, 사료환 강급·식욕촉진제 병행 및 18G 주사침 원내 공급"
+      },
+      {
+        sp: "both", spLabel: "🐾 견·묘 공통",
+        kw: "③ 입원·수액 후 악화 불안 & 과대광고 병원 불신",
+        badge: "신뢰·소통 핵심 이슈",
+        body: "동네병원과 2차병원 사이에서 약값·조제 정확도·카톡 응대를 비교하며, 광고성 후기 대신 객관적 영양제·진료 가이드를 원합니다.",
+        action: "🏥 공통 대응: 병원 검증 유산균·소화효소 추천표 비치 및 주치의 직통 경과 안내 체계 구축"
+      }
+    ]
+  },
+  "summer": {
+    bannerLeft: "☀️ 여름 폭염·장마 (6·7·8월 · 185건 · 평균 +26.5℃ / 습도 77.2%)",
+    bannerRight: "특징: 종양(16.9%)·신장(13.3%)·심장(13.3%) · 7~8월 습도 82~92%",
+    catTitle: "여름(6~8월) 균등보정 질병 TOP 6",
+    needsTitle: "여름 폭염·장마(6~8월) · 축종별 핵심 니즈 & 병원 대응",
+    categories: [
+      { name: "종양/암", count: 31, pct: 16.9, color: "var(--c5)" },
+      { name: "신장/비뇨기", count: 25, pct: 13.3, color: "var(--c1)" },
+      { name: "심장", count: 25, pct: 13.3, color: "var(--c4)" },
+      { name: "신경/인지", count: 18, pct: 9.6, color: "var(--c3)" },
+      { name: "소화기/췌장", count: 17, pct: 9.2, color: "var(--c2)" },
+      { name: "피부/알레르기", count: 12, pct: 6.5, color: "var(--sub)" }
+    ],
+    keywords: [
+      ["강제급여", 8], ["식욕부진", 8], ["고양이 신부전", 7], ["MRI 검사", 7],
+      ["호스피스", 6], ["폐수종", 5], ["심장병 B2", 5], ["피하수액", 5]
+    ],
+    treatments: [
+      ["혈액검사", 10], ["입원 치료", 8], ["심장약", 7],
+      ["피하수액", 7], ["스테로이드", 6], ["화식", 6]
+    ],
+    needs: [
+      {
+        sp: "cat", spLabel: "🐱 고양이·신부전",
+        kw: "① 폭염(28℃)·습도 92% 속 신부전 탈수·피하수액 섬유화",
+        badge: "7~8월 신장 16.1~16.7%",
+        body: "폭염 탈수로 신부전·식욕 거부가 급증하며, 음수량 증발 보정, 장기 피하수액 섬유화, 1인가구 주간 수액입원 니즈가 큽니다.",
+        action: "🏥 여름 고양이 대응: 목표 음수량·증발 보정표, 고칼륨 간식 주의 안내, 주간 수액입원 패키지 운영"
+      },
+      {
+        sp: "dog", spLabel: "🐶 강아지 중심",
+        kw: "② 고온다습 피부·외이염 급증 & 더위로 오인한 심장 헐떡임",
+        badge: "피부 7월 2배 · 마취과 선호",
+        body: "외이염 연고 통증·흰통 처방약 성분 미표기 불만이 크며, 더위로 넘긴 헐떡임이 심장병인 사례와 MRI 기관삽관 안전성 우려가 높습니다.",
+        action: "🏥 여름 강아지 대응: 처방 외용약 성분 라벨 의무화, 무통증 귓병 처치(넵트라), 마취 안전 모니터링 공개"
+      },
+      {
+        sp: "both", spLabel: "🐾 견·묘 공통",
+        kw: "③ 중복검사비 100만원+ 불만 & 대학병원 예약 대기",
+        badge: "진단 정확도·비용 이슈",
+        body: "원인불명 혈뇨·부신종양 천만 원대 수술비·대학병원 대기(응급실 우회) 부담이 크고 초고령 치매견 야간 케어로 번아웃을 겪습니다.",
+        action: "🏥 공통 대응: 2차병원 협력 신속 의뢰 라인, 사전 견적서 표준화, 치매견 위생·재활 홈케어 상담"
+      }
+    ]
+  },
+  "autumn": {
+    bannerLeft: "🍁 가을 환절기 (9·10·11월 · 166건 · 평균 +13.4℃ / 습도 71.6%)",
+    bannerRight: "특징: 10월 신장(20.7%) · 11월 심장(26.9% 연중 최고) · 9월 관절(16.1%)",
+    catTitle: "가을(9~11월) 균등보정 질병 TOP 6",
+    needsTitle: "가을 환절기(9~11월) · 축종별 핵심 니즈 & 병원 대응",
+    categories: [
+      { name: "심장", count: 29, pct: 17.8, color: "var(--c4)" },
+      { name: "신장/비뇨기", count: 27, pct: 16.2, color: "var(--c1)" },
+      { name: "종양/암", count: 23, pct: 13.8, color: "var(--c5)" },
+      { name: "소화기/췌장", count: 16, pct: 9.6, color: "var(--c2)" },
+      { name: "관절/슬개골", count: 14, pct: 8.4, color: "var(--c3)" },
+      { name: "신경/인지", count: 13, pct: 7.9, color: "var(--sub)" }
+    ],
+    keywords: [
+      ["심장병", 9], ["폐수종", 8], ["식욕부진", 7], ["피하수액", 6],
+      ["호스피스", 6], ["신부전", 5], ["췌장염", 5], ["심장초음파", 5]
+    ],
+    treatments: [
+      ["심장약", 8], ["혈액검사", 7], ["심장초음파", 7],
+      ["이뇨제", 6], ["피하수액", 6], ["스테로이드", 5]
+    ],
+    needs: [
+      {
+        sp: "dog", spLabel: "🐶 강아지 중심",
+        kw: "① 초겨울 직전 11월 심장병(26.9%) 폭발 & 9월 관절(16.1%)",
+        badge: "11월 심장 연중 최고",
+        body: "기온이 급락하는 11월 심장병 B2·C단계·폐수종·피모벤단 부작용이 연중 최고치를 기록하며, 9월엔 관절·디스크 재감별 고민이 큽니다.",
+        action: "🏥 가을 강아지 대응: 10~11월 겨울 대비 심장초음파 캠페인, 야간 호흡곤란 응급 대처 매뉴얼 배포"
+      },
+      {
+        sp: "cat", spLabel: "🐱 고양이 중심",
+        kw: "② 10월 신장/비뇨기(20.7%) 급증 & 처방 화식·자가 수액",
+        badge: "가을 신장 4계절 1위(16.2%)",
+        body: "서늘해진 가을에 신부전(처방식 거부·신장 화식·이뇨제 병용 보조제)과 소용량 자가 피하수액 구매·보관 문의가 크게 늘어납니다.",
+        action: "🏥 가을 고양이 대응: 신장 처방 화식·보조제 병용 가이드 및 소용량 피하수액·식욕촉진제 처방 지원"
+      },
+      {
+        sp: "both", spLabel: "🐾 견·묘 공통",
+        kw: "③ 강압적 수술 권유 불신 & 고액 치료비(800만~2천만원)",
+        badge: "진료비·데이케어 니즈",
+        body: "IMHA 4일 800만 원·말기 2천만 원대 치료비 부담과 강압적 수술 권유에 상처받으며, 초고령 복합질환견 메디컬 데이케어 수요가 큽니다.",
+        action: "🏥 공통 대응: 비강압적 대안 제시 상담, 펫보험 청구 서류 지원 및 노령견 메디컬 데이케어 연계"
+      }
+    ]
+  }
+};
+
+const SPECIES_NEEDS = {
+  "dog": [
+    {
+      sp: "dog", spLabel: "🐶 강아지 1위",
+      kw: "① 심장병(17.6%) · 봄(20.1%)·11월(26.9%)·야간(+22%) 집중",
+      badge: "강아지 126건 · 고양이의 1.7배",
+      body: "폐수종 야간 응급 입원, 면회 흥분 호흡수 급등, 피모벤단·이뇨제 부작용과 12시간 복약 간격 관리가 강아지 보호자의 최대 고민입니다.",
+      action: "🏥 강아지 심장 대응: 수면 호흡수 30회 카드, 산소방 비대면 영상 면회, 24시 응급 기록 연동, 서면 복약지도서"
+    },
+    {
+      sp: "dog", spLabel: "🐶 강아지 2·6·7위",
+      kw: "② 신경(12.5%·4.3배) · 치과/안과(7.7%) · 관절(7.4%)",
+      badge: "디스크·발작·치매·마취 고민",
+      body: "발작·뇌수막염 MRI 마취 위험, 18~19세 치매견 야간 배회 번아웃, 디스크·치과 고령 마취와 수술 vs 재활 선택 갈등이 집중됩니다.",
+      action: "🏥 강아지 신경·관절 대응: 마취과 안전 리포트, 발작 응급 카드, 시니어 인지클리닉, 수술·재활 비교표"
+    },
+    {
+      sp: "dog", spLabel: "🐶 강아지 고관여",
+      kw: "③ 피부·귓병(댓글 8.2개 1위) & 소화기·췌장염(댓글 7.3개)",
+      badge: "정보공유·병원신뢰 46.4%",
+      body: "외이염 연고 통증·흰통 처방약 성분 미표기 불만, 만성 췌장염 유산균·저지방 사료 선택에서 보호자 커뮤니티 교류가 가장 활발합니다.",
+      action: "🏥 강아지 피부·소화기 대응: 외용약 성분 라벨 의무화, 무통증 귓병 처치(넵트라), 병원 검증 유산균 추천표"
+    }
+  ],
+  "cat": [
+    {
+      sp: "cat", spLabel: "🐱 고양이 1위",
+      kw: "① 종양/암(30.6% · 강아지의 2.6배) 조기 발견 난관",
+      badge: "고양이 52건 · 최다 질환",
+      body: "아픔을 숨기는 특성상 체중감소·식욕부진으로 내원했을 때 이미 말기 종양(림프종·종격동)인 경우가 많아 항암 vs 호스피스 갈등이 깊습니다.",
+      action: "🏥 고양이 종양 대응: 7세 이상 반기 체중·초음파 조기검진, 세침검사 신속 알림, 객관적 QoL(삶의 질) 평가표"
+    },
+    {
+      sp: "cat", spLabel: "🐱 고양이 2위",
+      kw: "② 신장/비뇨기(26.5% · 강아지의 2.5배) & 홈케어(61.8%)",
+      badge: "고양이 45건 · 홈케어 최다",
+      body: "한파(1월)·폭염(7~8월)·가을(10월) 모두 신부전 악화가 잦으며, 처방식 거부·강제급여 스트레스·피하수액 섬유화·주사침 수급이 핵심 고민입니다.",
+      action: "🏥 고양이 신장 대응: 계절별 음수량 계량표, 사료환 강급·식욕촉진제·신장 화식 가이드, 18G 주사침 원내 공급"
+    },
+    {
+      sp: "cat", spLabel: "🐱 고양이 특화",
+      kw: "③ 말기 완화의료·가정 호스피스(21.2% · 강아지의 1.6배)",
+      badge: "저스트레스 진료·임종 준비",
+      body: "병원 이동 자체가 극심한 스트레스인 노묘에게 공격적 연명치료 대신 통증 관리와 편안한 가정 호스피스·임종 준비 상담이 절실합니다.",
+      action: "🏥 고양이 호스피스 대응: 고양이 전용 저스트레스 진료실, 임종 징후 안내서 및 가정 호스피스 상담 창구"
+    }
+  ]
+};
+
+let currentPeriod = "all";
+let currentSpecies = "all";
+
+function setSpecies(sp) {
+  currentSpecies = sp;
+  ["all", "dog", "cat"].forEach(s => {
+    document.getElementById("sp-" + s).classList.toggle("active", s === sp);
+  });
+  renderNeeds();
+}
+
+function renderNeeds() {
+  const list = currentSpecies === "all" ? DATA[currentPeriod].needs : SPECIES_NEEDS[currentSpecies];
+  const title = currentSpecies === "all"
+    ? DATA[currentPeriod].needsTitle
+    : (currentSpecies === "dog" ? "🐶 강아지 전용(714건) · 핵심 니즈 & 병원 대응" : "🐱 고양이 전용(170건) · 핵심 니즈 & 병원 대응");
+  document.getElementById("needsHeading").textContent = title;
+  document.getElementById("needsList").innerHTML = list.map(n => `
+    <div class="need-card ${n.sp}">
+      <div class="need-head">
+        <span class="need-kw">${n.kw}</span>
+        <span class="need-tags">
+          <span class="sp-tag ${n.sp}">${n.spLabel}</span>
+          <span class="need-badge">${n.badge}</span>
+        </span>
+      </div>
+      <p class="need-body">${n.body}</p>
+      <div class="need-action">${n.action}</div>
+    </div>
+  `).join("");
+}
+
+function renderPeriod(key) {
+  currentPeriod = key;
+  currentSpecies = "all";
+  ["all", "winter", "spring", "summer", "autumn"].forEach(k => {
+    document.getElementById("tab-" + k).classList.toggle("active", k === key);
+  });
+  ["all", "dog", "cat"].forEach(s => {
+    document.getElementById("sp-" + s).classList.toggle("active", s === "all");
+  });
+
+  const d = DATA[key];
+  document.getElementById("periodBanner").innerHTML =
+    `<span>${d.bannerLeft}</span><span style="color:var(--c1);">${d.bannerRight}</span>`;
+  document.getElementById("catHeading").textContent = d.catTitle;
+
+  const maxPct = Math.max(...d.categories.map(c => c.pct), 21);
+  document.getElementById("catBars").innerHTML = d.categories.map(c => `
+    <div class="rank-row">
+      <div class="rank-top">
+        <span>${c.name}</span>
+        <span>${c.pct}% (${c.count}건)</span>
+      </div>
+      <div class="rank-track">
+        <div class="bar-fill" style="width:${Math.round(c.pct / maxPct * 100)}%;background:${c.color};"></div>
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("kwChips").innerHTML = d.keywords.map(([k, n], i) =>
+    `<span class="chip ${i < 3 ? 'hot' : ''}">${k}<span class="chip-cnt">(${n})</span></span>`
+  ).join("");
+
+  document.getElementById("trChips").innerHTML = d.treatments.map(([k, n], i) =>
+    `<span class="chip ${i < 2 ? 'hot' : ''}">${k}<span class="chip-cnt">(${n})</span></span>`
+  ).join("");
+
+  renderNeeds();
+}
+
+renderPeriod("all");
+</script>
+</body>
+</html>
